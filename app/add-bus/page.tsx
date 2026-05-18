@@ -13,7 +13,7 @@ export default function AddBusPage() {
   const [route, setRoute] = useState('');
   const [timings, setTimings] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!busName.trim() || !route.trim() || !timings.trim()) {
@@ -21,14 +21,43 @@ export default function AddBusPage() {
       return;
     }
 
-    toast.success('Request sent!', {
-      description: "We'll review your request.",
-    });
+    console.log("FORM SUBMITTED");
+    console.log("CALLING API");
 
-    // Clear form after submit
-    setBusName('');
-    setRoute('');
-    setTimings('');
+    try {
+      const parsedTimings = timings.split(',').map(t => t.trim()).filter(Boolean);
+      const formattedRoute = route.replace('->', '→');
+
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: busName.trim(),
+          route: formattedRoute,
+          timings: parsedTimings
+        })
+      });
+
+      console.log("API RESPONSE", res.status);
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        toast.error(errorData.error || 'Failed to send request.');
+        return;
+      }
+
+      toast.success('Request sent!', {
+        description: "We'll review your request.",
+      });
+
+      // Clear form after submit
+      setBusName('');
+      setRoute('');
+      setTimings('');
+    } catch (error) {
+      console.error("Error submitting form:", error);
+      toast.error('Something went wrong.');
+    }
   };
 
   return (

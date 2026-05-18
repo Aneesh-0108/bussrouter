@@ -21,7 +21,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-
+// changes can be made 
     if (!route || !route.includes('→')) {
       return NextResponse.json(
         { error: 'Route must include "→"' },
@@ -29,12 +29,16 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!Array.isArray(timings) || timings.length === 0) {
-      return NextResponse.json(
-        { error: 'Timings must be an array with at least 1 value' },
-        { status: 400 }
-      );
-    }
+    //clean timings
+
+    const cleanedTimings = timings.map((time) => time.trim())
+
+    // if (!Array.isArray(timings) || timings.length === 0 || timings.some((time) => time.trim() === "")) {
+    //   return NextResponse.json(
+    //     { error: 'Timings must contain valid values ' },
+    //     { status: 400 }
+    //   );
+    // }
 
     // Database operation
     const createdRequest = await prisma.request.create({
@@ -57,6 +61,32 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: 'Something went wrong' },
       { status: 500 }
+    );
+  }
+}
+
+
+export async function GET() {
+  try{
+    const requests = await prisma.request.findMany({
+      where: {
+        status: 'pending',
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return NextResponse.json(requests, {
+      status: 200,
+
+    });
+  } catch(error) {
+    console.error('Error fetching requests:',error);
+
+    return NextResponse.json(
+      { error: 'Failed to fetch requests'},
+      { status: 500}
     );
   }
 }
