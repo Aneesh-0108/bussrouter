@@ -24,7 +24,7 @@ export function BusCard({ bus }: BusCardProps) {
           <span>Timings</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {bus.timings.map((time, index) => (
+          {(Array.isArray(bus.timings) ? bus.timings : (bus.timings as string).split(', ')).map((time, index) => (
             <span
               key={index}
               className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold tracking-wide"
