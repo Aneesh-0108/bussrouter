@@ -1,5 +1,19 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Environment Variables
+
+Create a local `.env` file with the values from `.env.example`.
+
+Required admin authentication variables:
+
+```bash
+ADMIN_USERNAME="admin"
+ADMIN_PASSWORD="your-password"
+AUTH_SECRET="generate-random-secret"
+```
+
+`AUTH_SECRET` should be a long random string. The admin dashboard is protected by a session cookie after signing in at `/login`.
+
 ## Getting Started
 
 First, run the development server:

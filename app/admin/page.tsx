@@ -1,7 +1,9 @@
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import prisma from "@/lib/prisma";
+import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 function getFormString(formData: FormData, key: string) {
@@ -9,9 +11,11 @@ function getFormString(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
-function assertAdminKey(adminKey: string) {
-  if (!process.env.ADMIN_SECRET || adminKey !== process.env.ADMIN_SECRET) {
-    redirect("/admin");
+async function requireAdminSession() {
+  const session = await getServerSession(authOptions);
+
+  if (!session) {
+    redirect("/login");
   }
 }
 
@@ -19,9 +23,8 @@ async function approveRequest(formData: FormData) {
   "use server";
 
   const id = getFormString(formData, "id");
-  const adminKey = getFormString(formData, "key");
 
-  assertAdminKey(adminKey);
+  await requireAdminSession();
 
   await prisma.$transaction(async (tx) => {
     const busRequest = await tx.request.findUnique({
@@ -52,9 +55,8 @@ async function rejectRequest(formData: FormData) {
   "use server";
 
   const id = getFormString(formData, "id");
-  const adminKey = getFormString(formData, "key");
 
-  assertAdminKey(adminKey);
+  await requireAdminSession();
 
   await prisma.request.delete({
     where: { id },
@@ -63,22 +65,11 @@ async function rejectRequest(formData: FormData) {
   revalidatePath("/admin");
 }
 
-export default async function AdminPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ key?: string }>;
-}) {
-  const params = await searchParams;
-  const isAuthorized = params.key === process.env.ADMIN_SECRET;
+export default async function AdminPage() {
+  const session = await getServerSession(authOptions);
 
-  if (!isAuthorized) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <h1 className="text-2xl font-semibold text-red-500">
-          Unauthorized Access
-        </h1>
-      </div>
-    );
+  if (!session) {
+    redirect("/login");
   }
 
   // Fetch pending requests directly from DB since it's a Server Component
@@ -156,14 +147,12 @@ export default async function AdminPage({
                 <CardFooter className="bg-slate-50/50 border-t border-slate-100 pt-4 pb-4 flex items-center gap-3">
                   <form action={approveRequest}>
                     <input type="hidden" name="id" value={req.id} />
-                    <input type="hidden" name="key" value={params.key} />
                     <Button className="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg px-6">
                       Approve
                     </Button>
                   </form>
                   <form action={rejectRequest}>
                     <input type="hidden" name="id" value={req.id} />
-                    <input type="hidden" name="key" value={params.key} />
                     <Button
                       className="bg-transparent border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 font-medium rounded-lg px-6"
                     >

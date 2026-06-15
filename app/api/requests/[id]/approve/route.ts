@@ -1,18 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { NextResponse } from "next/server";
+import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-function isAuthorized(request: NextRequest) {
-  const adminSecret = process.env.ADMIN_SECRET;
-  const providedKey = request.nextUrl.searchParams.get("key");
-
-  return Boolean(adminSecret) && providedKey === adminSecret;
-}
-
 export async function POST(
-  request: NextRequest,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!isAuthorized(request)) {
+  const session = await getServerSession(authOptions);
+
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
