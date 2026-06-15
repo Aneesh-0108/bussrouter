@@ -7,17 +7,27 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 import { Header } from '@/components/header';
+import { PLACES } from '@/lib/places';
+
+const selectClassName =
+  "flex h-11 w-full rounded-lg border border-slate-300 bg-background px-3 py-2 text-sm ring-offset-background transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function AddBusPage() {
   const [busName, setBusName] = useState('');
-  const [route, setRoute] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [timings, setTimings] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!busName.trim() || !route.trim() || !timings.trim()) {
+    if (!busName.trim() || !from || !to || !timings.trim()) {
       toast.error('Please fill in all fields.');
+      return;
+    }
+
+    if (from === to) {
+      toast.error('From and To cannot be the same.');
       return;
     }
 
@@ -26,14 +36,14 @@ export default function AddBusPage() {
 
     try {
       const parsedTimings = timings.split(',').map(t => t.trim()).filter(Boolean);
-      const formattedRoute = route.replace('->', '→');
+      const route = `${from} → ${to}`;
 
       const res = await fetch("/api/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: busName.trim(),
-          route: formattedRoute,
+          route,
           timings: parsedTimings
         })
       });
@@ -52,7 +62,8 @@ export default function AddBusPage() {
 
       // Clear form after submit
       setBusName('');
-      setRoute('');
+      setFrom('');
+      setTo('');
       setTimings('');
     } catch (error) {
       console.error("Error submitting form:", error);
@@ -86,16 +97,41 @@ export default function AddBusPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="route" className="text-sm font-semibold text-slate-700">
-                Route
+              <label htmlFor="from" className="text-sm font-semibold text-slate-700">
+                From
               </label>
-              <Input
-                id="route"
-                type="text"
-                value={route}
-                onChange={(e) => setRoute(e.target.value)}
-                placeholder="e.g. Mangalore &rarr; Karkala"
-              />
+              <select
+                id="from"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                className={selectClassName}
+              >
+                <option value="">Select starting place</option>
+                {PLACES.map((place) => (
+                  <option key={place} value={place}>
+                    {place}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="to" className="text-sm font-semibold text-slate-700">
+                To
+              </label>
+              <select
+                id="to"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                className={selectClassName}
+              >
+                <option value="">Select destination</option>
+                {PLACES.map((place) => (
+                  <option key={place} value={place}>
+                    {place}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-2">

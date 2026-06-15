@@ -1,6 +1,67 @@
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import prisma from "@/lib/prisma";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+function getFormString(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function assertAdminKey(adminKey: string) {
+  if (!process.env.ADMIN_SECRET || adminKey !== process.env.ADMIN_SECRET) {
+    redirect("/admin");
+  }
+}
+
+async function approveRequest(formData: FormData) {
+  "use server";
+
+  const id = getFormString(formData, "id");
+  const adminKey = getFormString(formData, "key");
+
+  assertAdminKey(adminKey);
+
+  await prisma.$transaction(async (tx) => {
+    const busRequest = await tx.request.findUnique({
+      where: { id },
+    });
+
+    if (!busRequest) {
+      return;
+    }
+
+    await tx.bus.create({
+      data: {
+        name: busRequest.name,
+        route: busRequest.route,
+        timings: busRequest.timings,
+      },
+    });
+
+    await tx.request.delete({
+      where: { id },
+    });
+  });
+
+  revalidatePath("/admin");
+}
+
+async function rejectRequest(formData: FormData) {
+  "use server";
+
+  const id = getFormString(formData, "id");
+  const adminKey = getFormString(formData, "key");
+
+  assertAdminKey(adminKey);
+
+  await prisma.request.delete({
+    where: { id },
+  });
+
+  revalidatePath("/admin");
+}
 
 export default async function AdminPage({
   searchParams,
@@ -93,14 +154,22 @@ export default async function AdminPage({
                   </div>
                 </CardContent>
                 <CardFooter className="bg-slate-50/50 border-t border-slate-100 pt-4 pb-4 flex items-center gap-3">
-                  <Button className="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg px-6">
-                    Approve
-                  </Button>
-                  <Button
-                    className="bg-transparent border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 font-medium rounded-lg px-6"
-                  >
-                    Reject
-                  </Button>
+                  <form action={approveRequest}>
+                    <input type="hidden" name="id" value={req.id} />
+                    <input type="hidden" name="key" value={params.key} />
+                    <Button className="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg px-6">
+                      Approve
+                    </Button>
+                  </form>
+                  <form action={rejectRequest}>
+                    <input type="hidden" name="id" value={req.id} />
+                    <input type="hidden" name="key" value={params.key} />
+                    <Button
+                      className="bg-transparent border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 font-medium rounded-lg px-6"
+                    >
+                      Reject
+                    </Button>
+                  </form>
                 </CardFooter>
               </Card>
             ))}

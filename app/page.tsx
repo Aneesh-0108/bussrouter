@@ -3,6 +3,20 @@ import { Header } from '@/components/header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { BusList } from '@/components/bus-list';
 import { Bus } from '@/lib/types';
+import prisma from '@/lib/prisma';
+
+type PlatformStats = {
+  approvedBuses: number;
+  pendingReviews: number;
+};
+
+type BusApiResponse = {
+  id: string;
+  name: string;
+  route: string;
+  timings: string;
+  createdAt?: string;
+};
 
 // Helper function to parse timings
 export function parseTimings(timingsStr: string): string {
@@ -12,13 +26,13 @@ export function parseTimings(timingsStr: string): string {
       return parsed.join(', ');
     }
     return timingsStr;
-  } catch (e) {
+  } catch {
     return timingsStr;
   }
 }
 
 // Data fetching helper
-async function getBuses(): Promise<Bus[]> {
+async function getBuses(): Promise<BusApiResponse[]> {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
     const res = await fetch(`${baseUrl}/api/buses`, { cache: 'no-store' });
@@ -30,11 +44,26 @@ async function getBuses(): Promise<Bus[]> {
   }
 }
 
+async function getPlatformStats(): Promise<PlatformStats> {
+  const [approvedBuses, pendingReviews] = await Promise.all([
+    prisma.bus.count(),
+    prisma.request.count(),
+  ]);
+
+  return {
+    approvedBuses,
+    pendingReviews,
+  };
+}
+
 export default async function Home() {
-  const rawBuses = await getBuses();
+  const [rawBuses, platformStats] = await Promise.all([
+    getBuses(),
+    getPlatformStats(),
+  ]);
   
   // Format buses to match expected types
-  const buses: Bus[] = rawBuses.map((bus: any) => ({
+  const buses: Bus[] = rawBuses.map((bus) => ({
     id: bus.id,
     name: bus.name,
     route: bus.route,
@@ -116,15 +145,11 @@ export default async function Home() {
                 <div className="flex flex-col space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-slate-600">Approved Buses</span>
-                    <span className="text-sm font-medium text-slate-800 bg-slate-100 px-2 py-0.5 rounded-full">{buses.length}</span>
+                    <span className="text-sm font-medium text-slate-800 bg-slate-100 px-2 py-0.5 rounded-full">{platformStats.approvedBuses}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-slate-600">Pending Reviews</span>
-                    <span className="text-sm font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">3</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-slate-600">Active Routes</span>
-                    <span className="text-sm font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">8</span>
+                    <span className="text-sm font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">{platformStats.pendingReviews}</span>
                   </div>
                 </div>
               </CardContent>
