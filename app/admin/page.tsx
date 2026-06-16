@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
+import { LogoutButton } from "@/components/logout-button";
 
 function getFormString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -107,9 +108,12 @@ export default async function AdminPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="max-w-6xl mx-auto px-6 py-10">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Admin Moderation Panel</h1>
-          <p className="mt-2 text-slate-600">Review and manage pending bus requests</p>
+        <div className="mb-8 flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Admin Moderation Panel</h1>
+            <p className="mt-2 text-slate-600">Review and manage pending bus requests</p>
+          </div>
+          <LogoutButton />
         </div>
 
         {requests.length === 0 ? (
