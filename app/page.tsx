@@ -10,13 +10,6 @@ type PlatformStats = {
   pendingReviews: number;
 };
 
-type BusApiResponse = {
-  id: string;
-  name: string;
-  route: string;
-  timings: string;
-  createdAt?: string;
-};
 
 // Helper function to parse timings
 export function parseTimings(timingsStr: string): string {
@@ -32,12 +25,11 @@ export function parseTimings(timingsStr: string): string {
 }
 
 // Data fetching helper
-async function getBuses(): Promise<BusApiResponse[]> {
+async function getBuses() {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const res = await fetch(`${baseUrl}/api/buses`, { cache: 'no-store' });
-    if (!res.ok) throw new Error('Failed to fetch buses');
-    return res.json();
+    return await prisma.bus.findMany({
+      orderBy: { createdAt: 'desc' }
+    });
   } catch (error) {
     console.error(error);
     return [];
@@ -68,7 +60,7 @@ export default async function Home() {
     name: bus.name,
     route: bus.route,
     timings: bus.timings ? parseTimings(bus.timings) : '',
-    createdAt: bus.createdAt
+    createdAt: bus.createdAt?.toISOString()
   }));
 
   return (
