@@ -28,6 +28,11 @@ export function LoginForm() {
     setIsSubmitting(false);
 
     if (!result?.ok) {
+      if (result?.status === 429 || result?.error === "RateLimit") {
+        setError("Too many requests. Please try again later.");
+        return;
+      }
+
       setError("Invalid username or password.");
       return;
     }
