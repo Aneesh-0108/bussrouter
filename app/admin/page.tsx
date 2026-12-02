@@ -2,6 +2,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { parseStoredTimings, timingsMatch } from "@/lib/bus-utils";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -33,6 +34,23 @@ async function approveRequest(formData: FormData) {
     });
 
     if (!busRequest) {
+      return;
+    }
+
+    const matchingBuses = await tx.bus.findMany({
+      where: {
+        name: busRequest.name,
+        route: busRequest.route,
+      },
+    });
+    const duplicateBus = matchingBuses.find((bus) =>
+      timingsMatch(bus.timings, parseStoredTimings(busRequest.timings))
+    );
+
+    if (duplicateBus) {
+      await tx.request.delete({
+        where: { id },
+      });
       return;
     }
 
@@ -73,7 +91,6 @@ export default async function AdminPage() {
     redirect("/login");
   }
 
-  // Fetch pending requests directly from DB since it's a Server Component
   const requests = await prisma.request.findMany({
     where: {
       status: "pending",

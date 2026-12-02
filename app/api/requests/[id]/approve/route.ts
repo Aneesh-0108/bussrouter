@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { parseStoredTimings, timingsMatch } from "@/lib/bus-utils";
 
 export async function POST(
   _request: Request,
@@ -23,6 +24,24 @@ export async function POST(
 
       if (!busRequest) {
         return null;
+      }
+
+      const matchingBuses = await tx.bus.findMany({
+        where: {
+          name: busRequest.name,
+          route: busRequest.route,
+        },
+      });
+      const duplicateBus = matchingBuses.find((bus) =>
+        timingsMatch(bus.timings, parseStoredTimings(busRequest.timings))
+      );
+
+      if (duplicateBus) {
+        await tx.request.delete({
+          where: { id },
+        });
+
+        return duplicateBus;
       }
 
       const bus = await tx.bus.create({
