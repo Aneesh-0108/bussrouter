@@ -8,3 +8,4 @@ first used a weak admin?key route,then realized this will be visible in the brow
 #Whenever any error occurs to clear cache : 
 Remove-Item -Recurse -Force .next
 npm run dev
+

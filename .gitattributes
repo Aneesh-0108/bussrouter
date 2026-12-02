@@ -1,0 +1,10 @@
+# Store and check out text files with LF line endings on every OS
+* text=auto eol=lf
+
+# Never touch line endings in binary files
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.db binary
